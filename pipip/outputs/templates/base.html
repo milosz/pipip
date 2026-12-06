@@ -103,8 +103,18 @@
     .error-box + .table-cards { margin-top: 1rem; }
     .metadata-card { margin-bottom: .75rem; padding: .6rem .9rem; border-radius: var(--border-radius); background: var(--card-sectioning-background-color, rgba(128, 128, 128, .08)); }
     .metadata-head { margin-bottom: .5rem; }
-    .metadata-head .label { color: var(--muted-color); font-size: .8rem; display: block; }
+    .metadata-head .label, .metadata-section > .label { color: var(--muted-color); font-size: .8rem; display: block; }
+    .metadata-section { margin-top: .75rem; }
+    .metadata-section:first-of-type { margin-top: 0; }
+    .metadata-section > .label { font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+    .metadata-section .metadata-list { margin-top: .35rem; }
     .metadata-card summary { cursor: pointer; font-weight: 600; }
+    .release-notes { margin: .5rem 0 0; padding: .6rem .9rem; border-radius: var(--border-radius); background: #fff; overflow-wrap: anywhere; }
+    .release-notes > :first-child { margin-top: 0; }
+    .release-notes > :last-child { margin-bottom: 0; }
+    .release-notes pre { margin: .5rem 0; background: var(--card-sectioning-background-color); }
+    .release-notes img { max-width: 100%; height: auto; }
+    .release-notes table { margin: .5rem 0; }
     .metadata-list { display: grid; grid-template-columns: minmax(7rem, 18%) 1fr; gap: .35rem .75rem; margin: .75rem 0 0; }
     .metadata-list dt { color: var(--muted-color); font-weight: 600; }
     .metadata-list dd { margin: 0; word-break: break-word; }

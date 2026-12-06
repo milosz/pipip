@@ -16,6 +16,7 @@ from pipip.core.retry import request_with_retry
 from pipip.db.models import Target, VersionRecord, utcnow
 from pipip.db.session import Database
 from pipip.outputs.app import create_app
+from pipip.outputs.notes import render_release_notes
 
 
 @pytest.fixture
@@ -68,11 +69,17 @@ async def dashboard_client(tmp_path: Path) -> AsyncIterator[tuple[httpx.AsyncCli
                         application_id=target.id, version="0.9.0",
                         detected_at=now - timedelta(days=90), is_current=False,
                         release_url="https://hub.docker.com/_/nginx/tags?name=0.9.0",
+                        release_notes="Older release notes",
                     ))
                     session.add(VersionRecord(
                         application_id=target.id, version="1.0.0", detected_at=now,
                         is_current=True, metadata_json={"labels": {"maintainer": "pi-pip! Team"}},
                         release_url="https://hub.docker.com/_/nginx/tags?name=1.0.0",
+                        release_notes=(
+                            "**Current** release notes with "
+                            "[link](https://example.com)\n\n"
+                            "<script>alert('x')</script>"
+                        ),
                     ))
                 target.status = {
                     "error": "error",
@@ -162,6 +169,30 @@ async def test_recent_changes_and_history_api(
     assert history_limit["schema"]["default"] == 23
 
 
+async def test_release_notes_api(
+    dashboard_client: tuple[httpx.AsyncClient, datetime],
+) -> None:
+    client, _ = dashboard_client
+    notes = await client.get("/api/apps/stale/notes", params={"version": "1.0.0"})
+    assert notes.status_code == 200
+    body = notes.json()
+    assert body["version"] == "1.0.0"
+    assert "**Current** release notes" in body["release_notes"]
+    assert body["is_current"] is True
+    assert body["release_url"] == "https://hub.docker.com/_/nginx/tags?name=1.0.0"
+
+    missing_version = await client.get("/api/apps/stale/notes")
+    assert missing_version.status_code == 422
+    unknown_version = await client.get(
+        "/api/apps/stale/notes", params={"version": "9.9.9"}
+    )
+    assert unknown_version.status_code == 404
+    unknown_target = await client.get(
+        "/api/apps/missing/notes", params={"version": "1.0.0"}
+    )
+    assert unknown_target.status_code == 404
+
+
 async def test_dashboard_target_details(
     dashboard_client: tuple[httpx.AsyncClient, datetime],
 ) -> None:
@@ -169,8 +200,14 @@ async def test_dashboard_target_details(
     detail = await client.get("/app/stale")
     assert detail.status_code == 200
     assert detail.text.count('<span class="status status-current">current</span>') == 2
+    assert "Release notes &amp; metadata" in detail.text
+    assert '<span class="label">Release notes</span>' in detail.text
+    assert '<span class="label">Metadata</span>' in detail.text
+    assert "<strong>Current</strong> release notes" in detail.text
+    assert 'href="https://example.com"' in detail.text
+    assert "<script>" not in detail.text
+    assert "Older release notes" in detail.text
     assert "Target configuration" not in detail.text
-    assert "<h2>Metadata</h2>" in detail.text
     assert '"maintainer": "pi-pip! Team"' in detail.text
     assert detail.text.count('href="https://hub.docker.com/_/nginx/tags?name=1.0.0"') == 1
     assert "View tag on Docker Hub" in detail.text
@@ -179,6 +216,20 @@ async def test_dashboard_target_details(
     assert reference_detail.status_code == 200
     assert "javascript:void(0)" not in reference_detail.text
     assert 'class="release-link"' not in reference_detail.text
+
+
+def test_release_notes_renderer_sanitizes_html() -> None:
+    rendered = render_release_notes(
+        "**bold** [ok](https://example.com)\n\n"
+        "<script>alert(1)</script>"
+        '<a href="javascript:alert(1)">bad</a>'
+        '<img src="https://example.com/x.png" onerror="alert(1)">'
+    )
+    assert "<strong>bold</strong>" in rendered
+    assert 'href="https://example.com"' in rendered
+    assert "<script>" not in rendered
+    assert "javascript:" not in rendered
+    assert "onerror" not in rendered
 
 
 async def test_comparisons_page(
@@ -341,6 +392,7 @@ async def test_standalone_in_memory_dashboard(metrics_enabled: bool) -> None:
         schema = await client.get("/openapi.json")
         assert set(schema.json()["paths"]) == {
             "/api/apps", "/api/apps/{name}", "/api/apps/{name}/history",
+            "/api/apps/{name}/notes",
             "/api/recent", "/api/comparisons", "/api/comparisons/{name}",
         }
         targets = (await client.get("/api/apps")).json()

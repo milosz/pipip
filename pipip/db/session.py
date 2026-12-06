@@ -77,6 +77,20 @@ class Database:
                 .limit(limit)
             ))
 
+    async def version_notes(
+        self, application_id: int, version: str
+    ) -> VersionRecord | None:
+        async with self.session() as session:
+            return await session.scalar(
+                select(VersionRecord)
+                .where(
+                    VersionRecord.application_id == application_id,
+                    VersionRecord.version == version,
+                )
+                .order_by(VersionRecord.detected_at.desc(), VersionRecord.id.desc())
+                .limit(1)
+            )
+
     async def recent_changes(self, *, days: int, limit: int) -> list[RecentChange]:
         today = datetime.now(UTC).date()
         start = datetime.combine(today - timedelta(days=days - 1), time.min, tzinfo=UTC)

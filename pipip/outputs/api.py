@@ -49,6 +49,16 @@ class Release(BaseModel):
     is_current: bool
 
 
+class ReleaseNotes(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    version: str
+    release_notes: str | None
+    release_url: str | None
+    detected_at: datetime
+    is_current: bool
+
+
 def api_router(settings: AppConfig, database: Database) -> APIRouter:
     router = APIRouter()
 
@@ -78,6 +88,18 @@ def api_router(settings: AppConfig, database: Database) -> APIRouter:
         """List the most recent versions detected for a target."""
         target = await get_target_or_404(name)
         return await database.version_history(target.id, limit)
+
+    @router.get("/api/apps/{name}/notes", response_model=ReleaseNotes)
+    async def target_notes(
+        name: str,
+        version: Annotated[str, Query(min_length=1)],
+    ) -> VersionRecord:
+        """Get the stored release notes for one version of a target."""
+        target = await get_target_or_404(name)
+        record = await database.version_notes(target.id, version)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Unknown version")
+        return record
 
     @router.get("/api/recent")
     async def recent_changes() -> list[RecentChange]:

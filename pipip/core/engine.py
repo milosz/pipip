@@ -23,7 +23,7 @@ from pipip.notifiers.outbox import Outbox
 from pipip.sources.base import SourceProvider
 
 logger = logging.getLogger(__name__)
-_STORED_RELEASE_NOTES_LIMIT = 10_000
+_STORED_RELEASE_NOTES_LIMIT = 128_000
 
 
 class TargetNotFound(LookupError):

@@ -139,26 +139,40 @@
 </dl>
 {% endmacro %}
 
-{% set metadata_records = history | selectattr("metadata_json") | list %}
-{% if metadata_records %}
+{% macro record_content(record) %}
+{% if record.release_notes %}
+<div class="metadata-section">
+  <span class="label">Release notes</span>
+  <div class="release-notes">{{ render_release_notes(record.release_notes) }}</div>
+</div>
+{% endif %}
+{% if record.metadata_json %}
+<div class="metadata-section">
+  <span class="label">Metadata</span>
+  {{ metadata_fields(record) }}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% if detail_records %}
 <section class="table-card">
   <header class="table-card-header">
-    <h2>Metadata</h2>
+    <h2>Release notes &amp; metadata</h2>
   </header>
   <div class="detail-card-content">
-  {% for record in metadata_records %}
+  {% for record in detail_records %}
   {% if record.is_current %}
   <div class="metadata-card">
     <div class="metadata-head">
       <span class="label">Version</span>
       <strong><code>{{ record.version }}</code> <span class="status status-current">current</span></strong>
     </div>
-    {{ metadata_fields(record) }}
+    {{ record_content(record) }}
   </div>
   {% else %}
   <details class="metadata-card">
     <summary><strong><code>{{ record.version }}</code></strong></summary>
-    {{ metadata_fields(record) }}
+    {{ record_content(record) }}
   </details>
   {% endif %}
   {% endfor %}

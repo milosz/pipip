@@ -23,6 +23,7 @@ from pipip.db.models import (
     VersionDigestHistory,
 )
 from pipip.db.session import Database
+from pipip.outputs.notes import render_release_notes
 from pipip.outputs.presentation import format_timestamp, status_label
 
 _UPDATED_WINDOWS: dict[str, tuple[timedelta, str]] = {
@@ -81,6 +82,7 @@ class Dashboard:
         self.templates = Jinja2Templates(directory=str(template_dir))
         self.templates.env.globals["fmt_dt"] = format_timestamp
         self.templates.env.globals["status_label"] = status_label
+        self.templates.env.globals["render_release_notes"] = render_release_notes
         self.templates.env.globals["app_version"] = __version__
 
     async def _recent_changes(self) -> dict[date, list[RecentChange]]:
@@ -244,6 +246,11 @@ class Dashboard:
                 {
                     "app": app,
                     "history": history,
+                    "detail_records": [
+                        record
+                        for record in history
+                        if record.release_notes or record.metadata_json
+                    ],
                     "release_link": _release_link(app.source, release_url),
                     "digest_history": await self._digest_history(app.id),
                     "now": datetime.now(UTC),
