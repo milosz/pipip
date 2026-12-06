@@ -16,7 +16,7 @@ from pipip.config import AppConfig
 from pipip.core.utils import truncate
 from pipip.db.models import Target
 from pipip.db.session import Database
-from pipip.outputs.presentation import format_timestamp, status_label
+from pipip.outputs.presentation import format_timestamp
 
 _CACHE_HEADERS = {"Cache-Control": "no-store"}
 _SOURCE_LABELS = {
@@ -86,7 +86,6 @@ class BadgesOutput:
         self.templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
         self.templates.env.globals.update(
             fmt_dt=format_timestamp,
-            status_label=status_label,
             source_label=_source_label,
             source_detail=_source_detail,
         )
